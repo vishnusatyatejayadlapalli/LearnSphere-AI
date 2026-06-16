@@ -27,9 +27,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No file uploaded.' }, { status: 400 });
   }
 
+  const fileText = await file.text();
+  const content = fileText || `Uploaded file ${file.name} could not be parsed as text.`;
+
   const documents = addDocumentForUser(session.email, {
     name: file.name,
     size: file.size,
+    content,
   });
 
   return NextResponse.json({ message: 'File uploaded.', documents });

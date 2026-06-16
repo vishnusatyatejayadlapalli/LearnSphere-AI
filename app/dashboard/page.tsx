@@ -1,11 +1,15 @@
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import UploadPanel from '../../components/upload-panel';
+import AIChatPanel from '../../components/ai-chat-panel';
+import QuizPanel from '../../components/quiz-panel';
+import RecommendationsPanel from '../../components/recommendations-panel';
 import { parseSessionCookie } from '../../lib/auth';
+import { getDocumentsForUser } from '../../lib/document-store';
 
-export default function DashboardPage() {
-  const rawCookie = cookies().get('learnsphere_session')?.value ?? null;
-  const session = parseSessionCookie(rawCookie);
+export default async function DashboardPage() {
+  const rawCookieHeader = (await headers()).get('cookie') ?? null;
+  const session = parseSessionCookie(rawCookieHeader);
 
   if (!session) {
     return (
@@ -24,6 +28,8 @@ export default function DashboardPage() {
     );
   }
 
+  const documents = getDocumentsForUser(session.email);
+
   return (
     <div className="space-y-10">
       <section className="rounded-3xl border border-slate-800/80 bg-slate-900/80 p-10 shadow-xl shadow-slate-950/10">
@@ -32,12 +38,33 @@ export default function DashboardPage() {
             <p className="text-sm uppercase tracking-[0.35em] text-cyan-300">Welcome back</p>
             <h1 className="mt-2 text-4xl font-semibold text-white">{session.name}</h1>
             <p className="mt-3 max-w-2xl text-slate-400">
-              Your AI study assistant is ready. Upload documents, generate summaries, and start interacting with your learning materials.
+              Your AI study assistant is ready. Upload documents, generate quizzes, and receive personalized learning recommendations.
             </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-3xl border border-slate-800/80 bg-slate-950/80 p-5 text-center">
+              <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Documents</p>
+              <p className="mt-3 text-4xl font-semibold text-white">{documents.length}</p>
+              <p className="mt-2 text-sm text-slate-500">uploaded study files</p>
+            </div>
+            <div className="rounded-3xl border border-slate-800/80 bg-slate-950/80 p-5 text-center">
+              <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Focus</p>
+              <p className="mt-3 text-4xl font-semibold text-white">{documents.length ? 'Ready' : 'Upload'}</p>
+              <p className="mt-2 text-sm text-slate-500">AI learning experience</p>
+            </div>
           </div>
         </div>
       </section>
-      <UploadPanel />
+      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-6">
+          <AIChatPanel />
+          <QuizPanel />
+        </div>
+        <div className="space-y-6">
+          <RecommendationsPanel documents={documents} />
+          <UploadPanel />
+        </div>
+      </div>
     </div>
   );
 }
